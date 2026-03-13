@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>クロスワードゲーム</title>
+    <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        body {
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          min-height: 100vh;
+          padding: 10px;
+          color: #333;
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+
+        .container {
+          max-width: 100%;
+          margin: 0 auto;
+          background: white;
+          border-radius: 15px;
+          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+          padding: 20px;
+          overflow-y: auto;
+          max-height: 95vh;
+        }
+
+        h1 {
+          text-align: center;
+          color: #667eea;
+          margin-bottom: 20px;
+          font-size: 28px;
+        }
+
+        h2 {
+          color: #764ba2;
+          font-size: 18px;
+          margin: 15px 0 10px 0;
+        }
+
+        h3 {
+          color: #555;
+          font-size: 16px;
+          margin-bottom: 8px;
+        }
+
+        .game-wrapper {
+          display: flex;
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .grid-section {
+          background: #f8f9fa;
+          padding: 15px;
+          border-radius: 10px;
+          text-align: center;
+        }
+
+        .grid {
+          display: inline-block;
+          margin: 15px 0;
+        }
+
+        .crossword-grid {
+          border-collapse: collapse;
+          background: white;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+          border: 3px solid #667eea;
+        }
+
+        .grid-cell {
+          width: 50px;
+          height: 50px;
+          border: 2px solid #ddd;
+          position: relative;
+          background: white;
+          transition: all 0.2s ease;
+          cursor: pointer;
+        }
+
+        .grid-cell:hover {
+          background: #f0f0f0;
+        }
+
+        .grid-cell.selected {
+          background: #667eea;
+          box-shadow: inset 0 0 0 2px #fff;
+        }
+
+        .grid-cell.correct {
+          background: #4caf50;
+          opacity: 0.7;
+        }
+
+        .grid-cell.disabled {
+          background: #999999;
+          cursor: not-allowed;
+          opacity: 1;
+          border-color: #666666;
+        }
+
+        .cell-number {
+          position: absolute;
+          top: 2px;
+          left: 2px;
+          font-size: 10px;
+          font-weight: bold;
+          color: #666;
+          line-height: 1;
+        }
+
+        .cell-input {
+          width: 100%;
+          height: 100%;
+          border: none;
+          text-align: center;
+          font-size: 18px;
+          font-weight: bold;
+          background: transparent;
+          -webkit-appearance: none;
+          appearance: none;
+          -webkit-user-select: none;
+          user-select: none;
+          color: #333;
+          outline: none;
+          padding: 0;
+          font-family: 'Segoe UI', sans-serif;
+        }
+
+        .cell-input::placeholder {
+          color: #ccc;
+        }
+
+        .check-btn,
+        .reset-btn {
+          padding: 12px 24px;
+          margin: 5px;
+          font-size: 16px;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-weight: bold;
+          transition: all 0.3s ease;
+          min-width: 120px;
+        }
+
+        .check-btn {
+          background: #667eea;
+          color: white;
+        }
+
+        .check-btn:hover {
+          background: #5568d3;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .reset-btn {
+          background: #f44336;
+          color: white;
+        }
+
+        .reset-btn:hover {
+          background: #da190b;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
+        }
+
+        .hints-section {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 15px;
+        }
+
+        .hints-box {
+          background: #f8f9fa;
+          padding: 15px;
+          border-radius: 10px;
+          border-left: 4px solid #667eea;
+        }
+
+        .hints-list {
+          list-style: none;
+          padding: 0;
+        }
+
+        .hint-item {
+          padding: 8px 10px;
+          margin: 5px 0;
+          background: white;
+          border-radius: 6px;
+          font-size: 14px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          border-left: 3px solid transparent;
+        }
+
+        .hint-item:hover {
+          background: #e8eaf6;
+          border-left-color: #667eea;
+          transform: translateX(4px);
+        }
+
+        .modal {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0, 0, 0, 0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 1000;
+        }
+
+        .modal.hidden {
+          display: none;
+        }
+
+        .modal-content {
+          background: white;
+          padding: 30px;
+          border-radius: 15px;
+          text-align: center;
+          max-width: 400px;
+          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+          animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+          from {
+            transform: scale(0.8);
+            opacity: 0;
+          }
+          to {
+            transform: scale(1);
+            opacity: 1;
+          }
+        }
+
+        #resultTitle {
+          color: #667eea;
+          font-size: 24px;
+          margin-bottom: 15px;
+        }
+
+        #resultMessage {
+          font-size: 16px;
+          color: #555;
+          margin-bottom: 20px;
+          line-height: 1.6;
+        }
+
+        .modal-btn {
+          padding: 10px 30px;
+          font-size: 16px;
+          background: #667eea;
+          color: white;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-weight: bold;
+          transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+          background: #5568d3;
+          transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+          .container {
+            padding: 15px;
+            max-height: 95vh;
+          }
+
+          h1 {
+            font-size: 24px;
+          }
+
+          .game-wrapper {
+            gap: 15px;
+          }
+
+          .grid-cell {
+            width: 45px;
+            height: 45px;
+          }
+
+          .cell-input {
+            font-size: 16px;
+          }
+
+          .hints-section {
+            grid-template-columns: 1fr;
+          }
+
+          .check-btn,
+          .reset-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+          }
+
+          .hint-item {
+            font-size: 13px;
+            padding: 10px;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .container {
+            padding: 10px;
+          }
+
+          h1 {
+            font-size: 20px;
+            margin-bottom: 15px;
+          }
+
+          h2 {
+            font-size: 16px;
+          }
+
+          .grid-cell {
+            width: 40px;
+            height: 40px;
+          }
+
+          .cell-input {
+            font-size: 14px;
+          }
+
+          .cell-number {
+            font-size: 9px;
+          }
+
+          .check-btn,
+          .reset-btn {
+            padding: 12px 16px;
+            font-size: 16px;
+            min-width: auto;
+          }
+
+          .hint-item {
+            font-size: 12px;
+            padding: 8px;
+          }
+
+          .modal-content {
+            padding: 20px;
+          }
+
+          #resultTitle {
+            font-size: 20px;
+          }
+
+          #resultMessage {
+            font-size: 14px;
+          }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>クロスワードパズル</h1>
+        
+        <div class="game-wrapper">
+            <div class="grid-section">
+                <h2>パズル</h2>
+                <div class="grid" id="grid"></div>
+                <button class="check-btn" id="checkBtn">判定</button>
+                <button class="reset-btn" id="resetBtn">リセット</button>
+            </div>
+
+            <div class="hints-section">
+                <div class="hints-box">
+                    <h3>横のヒント</h3>
+                    <ul id="acrossHints" class="hints-list"></ul>
+                </div>
+                
+                <div class="hints-box">
+                    <h3>縦のヒント</h3>
+                    <ul id="downHints" class="hints-list"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultModal" class="modal hidden">
+            <div class="modal-content">
+                <h2 id="resultTitle">結果</h2>
+                <p id="resultMessage"></p>
+                <button class="modal-btn" id="modalCloseBtn">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // クロスワードゲーム
+
+        const gridSize = 7;
+
+        // ============================================
+        // ここから問題データを編集してください
+        // ============================================
+        // 横（across）: 左から右へ進む問題
+        // 縦（down）: 上から下へ進む問題
+        // number: クリューの番号
+        // clue: ヒント（ユーザーに表示される）
+        // answer: 正解（ひらがなで記入）
+        // ============================================
+
+        const puzzleData = {
+          // 横のヒント
+          across: [
+            { number: 1, clue: "ロナウド・ウィーズリーが飼っていたネズミのペット、スキャバーズの正体はピーター□□□□□□？", answer: "ペテグリュー" },
+            { number: 2, clue: "守護霊の呪文で守護霊が牝鹿なのはリリー・ポッターとセブルス□□□□？", answer: "スネイプ" },
+            { number: 3, clue: "アルバス・ダンブルドアが若い頃過ごした場所は□□□□□の谷", answer: "ゴドリック" },
+            { number: 4, clue: "ルーナ・ラブグッドの父親の名前は□□□□□□□・ラブグッド", answer: "ゼノフィリウス" }
+          ],
+          
+          // 縦のヒント
+          down: [
+            { number: 1, clue: "ルーナ・ラブグッド役の女優の名前は□□□□・リンチ", answer: "イヴァナ" },
+            { number: 2, clue: "シリウス・ブラックの弟の名前は□□□□□・ブラック", answer: "レギュラス" },
+            { number: 3, clue: "ヴォルデモートのペット兼分霊箱だった蛇の名前は□□□", answer: "ナギニ" },
+            { number: 4, clue: "主人公ハリーポッター役の俳優の名前はダニエル・□□□□□", answer: "ラドクリフ" }
+          ],
+          
+          // グリッド：位置情報
+          cells: [
+            [1, 0, 2, 0, 3],
+            [4, 5, 0, 6, 0],
+            [0, 0, 7, 0, 0],
+            [8, 0, 0, 0, 9],
+            [0, 0, 10, 0, 0]
+          ]
+        };
+
+        // ============================================
+        // ここまで問題データの編集対象
+        // ============================================
+
+        let userAnswers = {};
+        let selectedCell = null;
+
+        // セルが無効な範囲かを判定
+        function isCellDisabled(row, col) {
+          // 横のクリューで有効か確認
+          let validInAcross = false;
+          for (const clue of puzzleData.across) {
+            const pos = findPositionForClue(clue.number, 'across');
+            if (pos && pos.row === row && col >= pos.col && col < pos.col + clue.answer.length) {
+              validInAcross = true;
+              break;
+            }
+          }
+          
+          // 縦のクリューで有効か確認
+          let validInDown = false;
+          for (const clue of puzzleData.down) {
+            const pos = findPositionForClue(clue.number, 'down');
+            if (pos && pos.col === col && row >= pos.row && row < pos.row + clue.answer.length) {
+              validInDown = true;
+              break;
+            }
+          }
+          
+          // 横か縦のいずれかで有効なら有効、両方外なら無効
+          return !validInAcross && !validInDown;
+        }
+
+        // ゲーム初期化
+        function initGame() {
+          createGrid();
+          createHints();
+          attachEventListeners();
+        }
+
+        // グリッド生成
+        function createGrid() {
+          const gridElement = document.getElementById('grid');
+          gridElement.innerHTML = '';
+          
+          const table = document.createElement('table');
+          table.className = 'crossword-grid';
+          
+          for (let row = 0; row < gridSize; row++) {
+            const tr = document.createElement('tr');
+            for (let col = 0; col < gridSize; col++) {
+              const td = document.createElement('td');
+              const cellId = `cell-${row}-${col}`;
+              td.id = cellId;
+              td.className = 'grid-cell';
+              
+              // セルにデータ属性を追加
+              td.dataset.row = row;
+              td.dataset.col = col;
+              
+              // セルが無効な範囲かどうかを判定
+              const isDisabled = isCellDisabled(row, col);
+              if (isDisabled) {
+                td.classList.add('disabled');
+              }
+              
+              // セルにクリックイベント追加
+              td.addEventListener('click', () => selectCell(row, col));
+              
+              // 入力フィールド作成
+              const input = document.createElement('input');
+              input.type = 'text';
+              input.maxLength = '1';
+              input.className = 'cell-input';
+              input.placeholder = '';
+              input.disabled = isDisabled;
+              input.addEventListener('input', (e) => handleInput(e, row, col));
+              input.addEventListener('keydown', (e) => handleKeypress(e, row, col));
+              input.addEventListener('compositionstart', (e) => e.target.dataset.composing = true);
+              input.addEventListener('compositionend', (e) => {
+                e.target.dataset.composing = false;
+                handleInput(e, row, col);
+              });
+              
+              // セル番号表示
+              const numberDiv = document.createElement('div');
+              numberDiv.className = 'cell-number';
+              
+              td.appendChild(numberDiv);
+              td.appendChild(input);
+              tr.appendChild(td);
+            }
+            table.appendChild(tr);
+          }
+          
+          gridElement.appendChild(table);
+          updateGridNumbers();
+        }
+
+        // グリッドの番号を更新
+        function updateGridNumbers() {
+          // ギリシャ数字の配列
+          const romanNumerals = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
+          
+          puzzleData.across.forEach(clue => {
+            const pos = findPositionForClue(clue.number, 'across');
+            if (pos) {
+              const cell = document.getElementById(`cell-${pos.row}-${pos.col}`);
+              if (cell) {
+                const romanNum = romanNumerals[clue.number] || clue.number;
+                cell.querySelector('.cell-number').textContent = romanNum;
+              }
+            }
+          });
+          
+          puzzleData.down.forEach(clue => {
+            const pos = findPositionForClue(clue.number, 'down');
+            if (pos) {
+              const cell = document.getElementById(`cell-${pos.row}-${pos.col}`);
+              if (cell) {
+                const numberDiv = cell.querySelector('.cell-number');
+                if (numberDiv.textContent) {
+                  numberDiv.textContent += `/${clue.number}`;
+                } else {
+                  numberDiv.textContent = clue.number;
+                }
+              }
+            }
+          });
+        }
+
+        // ヒント作成
+        function createHints() {
+          const acrossHints = document.getElementById('acrossHints');
+          const downHints = document.getElementById('downHints');
+          
+          acrossHints.innerHTML = '';
+          downHints.innerHTML = '';
+          
+          // ギリシャ数字の配列
+          const romanNumerals = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
+          
+          puzzleData.across.forEach(clue => {
+            const li = document.createElement('li');
+            const romanNum = romanNumerals[clue.number] || clue.number;
+            li.textContent = `${romanNum}. ${clue.clue} (${clue.answer.length}文字)`;
+            li.className = 'hint-item';
+            li.dataset.number = clue.number;
+            li.addEventListener('click', () => focusOnClue(clue.number, 'across'));
+            acrossHints.appendChild(li);
+          });
+          
+          puzzleData.down.forEach(clue => {
+            const li = document.createElement('li');
+            li.textContent = `${clue.number}. ${clue.clue} (${clue.answer.length}文字)`;
+            li.className = 'hint-item';
+            li.dataset.number = clue.number;
+            li.addEventListener('click', () => focusOnClue(clue.number, 'down'));
+            downHints.appendChild(li);
+          });
+        }
+
+        // クリック時の処理
+        function selectCell(row, col) {
+          const cell = document.getElementById(`cell-${row}-${col}`);
+          
+          // 前に選択されたセルを解除
+          document.querySelectorAll('.grid-cell.selected').forEach(c => {
+            c.classList.remove('selected');
+          });
+          
+          cell.classList.add('selected');
+          cell.querySelector('.cell-input').focus();
+          selectedCell = { row, col };
+        }
+
+        // 文字入力処理
+        function handleInput(event, row, col) {
+          const input = event.target;
+          
+          // IME入力中は処理をスキップ
+          if (input.dataset.composing === 'true') {
+            return;
+          }
+          
+          let char = input.value;
+          
+          // maxLengthで既に1文字に制限されているはずだが、念のため処理
+          if (char.length > 1) {
+            char = char[char.length - 1];
+            input.value = char;
+          }
+          
+          // ひらがなとカタカナを許可
+          if (char && !/^[ぁ-んァ-ヴー]$/.test(char)) {
+            input.value = '';
+            return;
+          }
+          
+          userAnswers[`${row}-${col}`] = char;
+          
+          // 文字が入力されたら次のセルへ移動
+          if (char) {
+            moveToNextCell(row, col);
+          }
+        }
+
+        // キープレス処理
+        function handleKeypress(event, row, col) {
+          const input = event.target;
+          
+          // Backspace: 前のセルへ移動
+          if (event.key === 'Backspace' && !input.value) {
+            event.preventDefault();
+            moveToPrevCell(row, col);
+            return;
+          }
+          
+          // Enter キー: デフォルト動作を防ぎ、入力を確定
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            return;
+          }
+          
+          // 矢印キー: セル移動
+          if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            selectCell(row, col + 1);
+          } else if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            selectCell(row, col - 1);
+          } else if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            selectCell(row + 1, col);
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            selectCell(row - 1, col);
+          }
+        }
+
+        // 次のセルへ移動
+        function moveToNextCell(row, col) {
+          let nextRow = row;
+          let nextCol = col + 1;
+          
+          if (nextCol >= gridSize) {
+            nextCol = 0;
+            nextRow++;
+          }
+          
+          if (nextRow < gridSize) {
+            selectCell(nextRow, nextCol);
+          }
+        }
+
+        // 前のセルへ移動
+        function moveToPrevCell(row, col) {
+          let prevRow = row;
+          let prevCol = col - 1;
+          
+          if (prevCol < 0) {
+            prevCol = gridSize - 1;
+            prevRow--;
+          }
+          
+          if (prevRow >= 0) {
+            selectCell(prevRow, prevCol);
+          }
+        }
+
+        // ヒントをクリックしたときの処理
+        function focusOnClue(number, direction) {
+          const pos = findPositionForClue(number, direction);
+          if (pos) {
+            selectCell(pos.row, pos.col);
+          }
+        }
+
+        // クリュー番号から位置を検索
+        function findPositionForClue(number, direction) {
+          // 7x7グリッド用の位置情報
+          const positions = {
+            'across': {
+              1: { row: 0, col: 1 },   // ペテグリュー (6文字)
+              2: { row: 2, col: 0 },   // スネイプ (4文字)
+              3: { row: 4, col: 1 },   // ゴドリック (5文字)
+              4: { row: 6, col: 0 }    // ゼノフィリウス (7文字)
+            },
+            'down': {
+              1: { row: 0, col: 1 },   // イヴァナ (4文字)
+              2: { row: 0, col: 3 },   // レギュラス (5文字)
+              3: { row: 0, col: 6 },   // ナギニ (3文字)
+              4: { row: 2, col: 1 }    // ラドクリフ (5文字)
+            }
+          };
+          
+          return positions[direction] && positions[direction][number];
+        }
+
+        // 判定
+        function checkAnswers() {
+          let correct = 0;
+          let total = 0;
+          
+          puzzleData.across.forEach(clue => {
+            const pos = findPositionForClue(clue.number, 'across');
+            if (pos) {
+              let userAnswer = '';
+              for (let i = 0; i < clue.answer.length; i++) {
+                const input = document.querySelector(`#cell-${pos.row}-${pos.col + i} .cell-input`);
+                if (input) {
+                  userAnswer += input.value;
+                }
+              }
+              
+              total++;
+              if (userAnswer === clue.answer) {
+                correct++;
+                highlightCorrect(pos, clue.answer.length, 'across');
+              }
+            }
+          });
+          
+          puzzleData.down.forEach(clue => {
+            const pos = findPositionForClue(clue.number, 'down');
+            if (pos) {
+              let userAnswer = '';
+              for (let i = 0; i < clue.answer.length; i++) {
+                const input = document.querySelector(`#cell-${pos.row + i}-${pos.col} .cell-input`);
+                if (input) {
+                  userAnswer += input.value;
+                }
+              }
+              
+              total++;
+              if (userAnswer === clue.answer) {
+                correct++;
+                highlightCorrect(pos, clue.answer.length, 'down');
+              }
+            }
+          });
+          
+          showResult(correct, total);
+        }
+
+        // 正解をハイライト
+        function highlightCorrect(pos, length, direction) {
+          if (direction === 'across') {
+            for (let i = 0; i < length; i++) {
+              const cell = document.getElementById(`cell-${pos.row}-${pos.col + i}`);
+              if (cell) cell.classList.add('correct');
+            }
+          } else {
+            for (let i = 0; i < length; i++) {
+              const cell = document.getElementById(`cell-${pos.row + i}-${pos.col}`);
+              if (cell) cell.classList.add('correct');
+            }
+          }
+        }
+
+        // 結果表示
+        function showResult(correct, total) {
+          const modal = document.getElementById('resultModal');
+          const title = document.getElementById('resultTitle');
+          const message = document.getElementById('resultMessage');
+          
+          const percentage = Math.round((correct / total) * 100);
+          
+          if (percentage === 100) {
+            title.textContent = '完璧です！🎉';
+            message.textContent = `全${total}問すべて正解しました！`;
+          } else {
+            title.textContent = '結果';
+            message.textContent = `${correct}/${total}問正解しました（${percentage}%）`;
+          }
+          
+          modal.classList.remove('hidden');
+        }
+
+        // イベントリスナー登録
+        function attachEventListeners() {
+          document.getElementById('checkBtn').addEventListener('click', checkAnswers);
+          document.getElementById('resetBtn').addEventListener('click', resetGame);
+          document.getElementById('modalCloseBtn').addEventListener('click', () => {
+            document.getElementById('resultModal').classList.add('hidden');
+          });
+        }
+
+        // ゲームリセット
+        function resetGame() {
+          userAnswers = {};
+          document.querySelectorAll('.cell-input').forEach(input => {
+            input.value = '';
+          });
+          document.querySelectorAll('.grid-cell').forEach(cell => {
+            cell.classList.remove('selected', 'correct');
+          });
+          document.getElementById('resultModal').classList.add('hidden');
+        }
+
+        // ゲーム開始
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>

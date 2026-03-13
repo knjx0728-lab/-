@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>クロスワードゲーム</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>クロスワードパズル</h1>
+        
+        <div class="game-wrapper">
+            <!-- グリッド表示 -->
+            <div class="grid-section">
+                <h2>パズル</h2>
+                <div class="grid" id="grid"></div>
+                <button class="check-btn" id="checkBtn">判定</button>
+                <button class="reset-btn" id="resetBtn">リセット</button>
+            </div>
+
+            <!-- ヒント表示 -->
+            <div class="hints-section">
+                <div class="hints-box">
+                    <h3>横のヒント</h3>
+                    <ul id="acrossHints" class="hints-list"></ul>
+                </div>
+                
+                <div class="hints-box">
+                    <h3>縦のヒント</h3>
+                    <ul id="downHints" class="hints-list"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 結果表示 -->
+        <div id="resultModal" class="modal hidden">
+            <div class="modal-content">
+                <h2 id="resultTitle">結果</h2>
+                <p id="resultMessage"></p>
+                <button class="modal-btn" id="modalCloseBtn">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
